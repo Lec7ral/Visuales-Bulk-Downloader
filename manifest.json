@@ -1,0 +1,38 @@
+﻿{
+  "manifest_version": 3,
+  "name": "Visuales Bulk Downloader",
+  "version": "1.4",
+  "description": "Descarga en lote videos y subtítulos de cualquier carpeta de visuales.uclv.cu, con selección de archivos y categorías.",
+  "permissions": ["downloads", "storage"],
+  "action": {
+    "default_title": "Descargar archivos de esta carpeta",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "background": {
+    "service_worker": "src/downloads/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "src/defaults.js",
+        "src/util.js",
+        "src/downloads/styles/global.js",
+        "src/downloads/download.js"
+      ],
+      "matches": [
+        "https://visuales.uclv.cu/*"
+      ]
+    }
+  ]
+}
