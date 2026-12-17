@@ -62,8 +62,8 @@ Manifest V3 que funciona completamente en local.
 ## Temporadas y carpetas
 
 La agrupación se basa en la ruta, no en el nombre de la temporada: si aparece un
-segmento `serie` o `series`, la carpeta de serie es el nivel siguiente al
-subgrupo (idioma, colección…) y se conserva el resto.
+segmento `serie` o `series`, se conservan los dos últimos niveles de la ruta
+(serie y temporada) y se descartan los anteriores (idioma, colecciones…).
 
 | Página | Carpeta de descarga |
 | --- | --- |

@@ -48,8 +48,9 @@
   /**
    * Ruta relativa de descarga para la página actual.
    * Si la ruta contiene un segmento "serie"/"series" (p. ej. /Series/Ingles/Serie/S02/),
-   * la carpeta de serie es el nivel siguiente al subgrupo y se conserva el resto:
-   * "Serie/S02". Con los capítulos directamente en la serie queda "Serie".
+   * se conservan los dos últimos niveles (serie/temporada): "Serie/S02". Con los
+   * capítulos directamente en la serie queda "Serie". Se descartan carpetas
+   * intermedias ajenas a la serie (p. ej. /Series/Ingles/Otra/Serie/Season 1/).
    * En películas u otros medios devuelve solo la carpeta actual.
    */
   function downloadFolder(pathname, groupSeasons = false) {
@@ -71,8 +72,9 @@
     if (marker === -1) return current;
 
     // Después de "Series" viene el subgrupo (idioma/colección) y luego la serie
+    // (y su temporada, si la hay). Se conservan como máximo los dos últimos niveles.
     const after = segments.slice(marker + 1);
-    return after.length >= 2 ? after.slice(1).join("/") : current;
+    return after.length >= 2 ? after.slice(Math.max(after.length - 2, 1)).join("/") : current;
   }
 
   globalThis.VBD_UTIL = {

@@ -12,7 +12,7 @@
   }
 
   async loadSettings() {
-    const data = await chrome.storage.sync.get(["autoDownloadSubs", "categories"]);
+    const data = await chrome.storage.sync.get(["autoDownloadSubs", "groupSeasons", "categories"]);
     if (data.autoDownloadSubs !== undefined) {
       this.settings.autoDownloadSubs = data.autoDownloadSubs;
     }

@@ -65,6 +65,15 @@ test("downloadFolder agrupa temporadas usando el marcador serie/series", () => {
   // marcador no raíz
   assert.equal(U.downloadFolder("/Recientes/Series/Ingles/Serie/S01/", true), "Serie/S01");
 
+  // carpetas extra entre el subgrupo y la serie (p. ej. otra serie que contiene la real)
+  assert.equal(
+    U.downloadFolder(
+      "//Series/Ingles/The%20OC/The%20Office%20US/The%20Office%20US%20S01%20(360p%20re-webrip)/",
+      true
+    ),
+    "The Office US/The Office US S01 (360p re-webrip)"
+  );
+
   // películas y otros medios: nunca se agrupa
   assert.equal(U.downloadFolder("/Peliculas/Ingles/Alguna%20Pelicula/", true), "Alguna Pelicula");
   assert.equal(U.downloadFolder("/Musica/Album/", true), "Album");

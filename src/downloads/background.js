@@ -10,6 +10,9 @@ import "../util.js"; // registra globalThis.VBD_UTIL
  * Maneja las descargas enviadas por mensajes
  * @param {DownloadRequest} request - El mensaje recibido.
  */
+// URL -> nombre relativo solicitado; sirve para reafirmar la ruta en onDeterminingFilename.
+const requestedNames = new Map();
+
 function handleDownloads(request) {
   if (!request || request.action !== "download" || !Array.isArray(request.downloads)) return;
 
@@ -23,7 +26,9 @@ function handleDownloads(request) {
 
   request.downloads.forEach((download) => {
     const name = sanitizeFileName(download.name, "archivo");
-    chrome.downloads.download({ url: download.link, filename: `${folder}/${name}` }, (downloadId) => {
+    const filename = `${folder}/${name}`;
+    requestedNames.set(download.link, filename);
+    chrome.downloads.download({ url: download.link, filename }, (downloadId) => {
       if (chrome.runtime.lastError) {
         console.warn("Descarga fallida:", name, chrome.runtime.lastError.message);
       } else {
@@ -32,5 +37,13 @@ function handleDownloads(request) {
     });
   });
 }
+
+// Otras extensiones (p. ej. IDM) pueden sugerir un nombre sin carpeta y aplanar
+// la descarga; volvemos a sugerir nuestra ruta relativa para las propias.
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  if (item.byExtensionId && item.byExtensionId !== chrome.runtime.id) return;
+  const filename = requestedNames.get(item.finalUrl) || requestedNames.get(item.url);
+  if (filename) suggest({ filename });
+});
 
 chrome.runtime.onMessage.addListener(handleDownloads);
