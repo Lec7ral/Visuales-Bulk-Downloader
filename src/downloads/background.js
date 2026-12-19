@@ -10,8 +10,12 @@ import "../util.js"; // registra globalThis.VBD_UTIL
 // solo se mantienen unas pocas activas y el resto espera en cola.
 const DEFAULT_MAX_ACTIVE = 3;
 const QUEUE_KEY = "vbdDownloadQueue";
+const NAMES_KEY = "vbdRequestedNames";
+const MAX_REQUESTED_NAMES = 1000;
 
 // URL -> nombre relativo solicitado; sirve para reafirmar la ruta en onDeterminingFilename.
+// Se guarda en storage.local para que un reintento del navegador conserve la carpeta
+// aunque el service worker se haya reiniciado o se haya cerrado el navegador.
 const requestedNames = new Map();
 const pending = []; // { id, url, filename }
 const active = new Map(); // downloadId -> { id, url, filename }
@@ -40,9 +44,29 @@ function queueState() {
   };
 }
 
+let saveChain = Promise.resolve();
 function saveQueue() {
-  chrome.storage.session.set({ [QUEUE_KEY]: queueState() }).catch(() => {});
+  if (!readyDone) return;
+  const snapshot = queueState();
+  saveChain = saveChain
+    .then(() => chrome.storage.session.set({ [QUEUE_KEY]: snapshot }))
+    .catch(() => {});
   syncDownloadUi();
+}
+
+function saveRequestedNames() {
+  chrome.storage.local
+    .set({ [NAMES_KEY]: Object.fromEntries(requestedNames) })
+    .catch(() => {});
+}
+
+function rememberRequestedName(url, filename) {
+  requestedNames.delete(url);
+  requestedNames.set(url, filename);
+  while (requestedNames.size > MAX_REQUESTED_NAMES) {
+    requestedNames.delete(requestedNames.keys().next().value);
+  }
+  saveRequestedNames();
 }
 
 // Oculta el menú/avisos de descargas del navegador mientras la cola tiene
@@ -69,6 +93,7 @@ function syncDownloadUi() {
 }
 
 function pump() {
+  if (!readyDone) return;
   while (active.size + starting.size < maxActive && pending.length) {
     start(pending.shift());
   }
@@ -76,7 +101,7 @@ function pump() {
 }
 
 function start(item) {
-  requestedNames.set(item.url, item.filename);
+  rememberRequestedName(item.url, item.filename);
   starting.set(item.id, item);
   chrome.downloads.download({ url: item.url, filename: item.filename }, (downloadId) => {
     if (chrome.runtime.lastError || !downloadId) {
@@ -102,20 +127,48 @@ function start(item) {
 }
 
 // La cola vive en storage.session para sobrevivir a reinicios del service worker.
+let readyDone = false;
 const ready = (async () => {
   uiSuppressed = false;
   setDownloadUiEnabled(true); // limpia un bloqueo dejado por un reinicio anterior
   try {
-    const stored = (await chrome.storage.session.get(QUEUE_KEY))[QUEUE_KEY];
+    const session = await chrome.storage.session.get(QUEUE_KEY);
+    const stored = session[QUEUE_KEY];
+    const storedNames = (await chrome.storage.local.get(NAMES_KEY))[NAMES_KEY];
+    if (storedNames && typeof storedNames === "object") {
+      for (const [url, filename] of Object.entries(storedNames)) {
+        if (typeof url === "string" && typeof filename === "string") {
+          requestedNames.set(url, filename);
+        }
+      }
+    }
     if (stored) {
+      const storedActive = stored.active || [];
       pending.push(...(stored.pending || []));
-      seq = pending.reduce((max, item) => Math.max(max, item.id || 0), 0);
-      const running = new Set(
-        (await chrome.downloads.search({ state: "in_progress" })).map((item) => item.id)
-      );
-      for (const item of stored.active || []) {
-        if (!running.has(item.id)) continue;
-        active.set(item.id, item);
+      seq = [
+        ...pending,
+        ...storedActive.filter((item) => Number.isFinite(item.id)),
+      ].reduce((max, item) => Math.max(max, item.id || 0), 0);
+      const running = await chrome.downloads.search({ state: "in_progress" });
+      const runningById = new Map(running.map((item) => [item.id, item]));
+      const claimed = new Set();
+      for (const item of storedActive) {
+        let downloadId = null;
+        if (item.id != null && runningById.has(item.id)) {
+          downloadId = item.id;
+        } else if (item.id == null) {
+          // Se guardó como "iniciando": si la descarga sí arrancó antes de dormir
+          // el service worker, adoptarla para que siga ocupando su hueco.
+          const match = running.find(
+            (dl) =>
+              !claimed.has(dl.id) &&
+              (dl.url === item.url || dl.finalUrl === item.url)
+          );
+          if (match) downloadId = match.id;
+        }
+        if (downloadId == null) continue;
+        claimed.add(downloadId);
+        active.set(downloadId, { id: item.id, url: item.url, filename: item.filename });
         requestedNames.set(item.url, item.filename);
       }
     }
@@ -128,6 +181,7 @@ const ready = (async () => {
   } catch (err) {
     console.warn("No se pudo restaurar la cola:", err);
   }
+  readyDone = true;
   pump();
 })();
 
@@ -197,8 +251,20 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
 // la descarga; volvemos a sugerir nuestra ruta relativa para las propias.
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   if (item.byExtensionId && item.byExtensionId !== chrome.runtime.id) return;
-  const filename = requestedNames.get(item.finalUrl) || requestedNames.get(item.url);
-  if (filename) suggest({ filename });
+  const known = () => requestedNames.get(item.finalUrl) || requestedNames.get(item.url);
+  if (readyDone) {
+    const filename = known();
+    if (filename) suggest({ filename });
+    return;
+  }
+  // Debe devolver true: si el listener retorna antes de tiempo, Chromium da la
+  // sugerencia por vacía; al resolver `ready` ya hay mapa restaurado.
+  ready.then(() => {
+    const filename = known();
+    if (filename) suggest({ filename });
+    else suggest();
+  });
+  return true;
 });
 
 chrome.downloads.onChanged.addListener((delta) => {

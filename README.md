@@ -98,7 +98,9 @@ En el popup de la extensión:
 
 Los ajustes se guardan con `chrome.storage.sync` y se refrescan en las pestañas
 abiertas. La cola pendiente vive en `chrome.storage.session`, así que sobrevive
-a reinicios del service worker.
+a reinicios del service worker. Las rutas de descarga se recuerdan en
+`chrome.storage.local`: si una descarga falla y la reintentas desde el navegador,
+se conserva la carpeta original.
 
 ## Permisos
 
