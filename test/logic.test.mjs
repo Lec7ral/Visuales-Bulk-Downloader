@@ -86,6 +86,7 @@ test("downloadFolder agrupa temporadas usando el marcador serie/series", () => {
 test("los defaults son coherentes", () => {
   const { categories } = globalThis.VBD_DEFAULTS;
   assert.ok(categories.video.enabled);
+  assert.ok(categories.video.extensions.includes("mpg"));
   assert.ok(categories.subtitles.extensions.includes("srt"));
   for (const [key, cat] of Object.entries(categories)) {
     assert.equal(typeof cat.label, "string", key);

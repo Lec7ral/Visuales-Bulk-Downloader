@@ -1,9 +1,9 @@
 ﻿{
   "manifest_version": 3,
   "name": "Visuales Bulk Downloader",
-  "version": "1.4",
+  "version": "1.5",
   "description": "Descarga en lote videos y subtítulos de cualquier carpeta de visuales.uclv.cu, con selección de archivos y categorías.",
-  "permissions": ["downloads", "storage"],
+  "permissions": ["downloads", "downloads.ui", "storage"],
   "action": {
     "default_title": "Descargar archivos de esta carpeta",
     "default_popup": "popup.html",

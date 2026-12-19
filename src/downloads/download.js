@@ -37,15 +37,18 @@ async function main() {
     : null;
 
   const links = [...document.querySelectorAll("a[href]")];
-  const match = (regex) =>
-    regex
-      ? links
-          .filter((a) => regex.test(fileNameFromHref(a.getAttribute("href"), location.href)))
-          .map((a) => ({
-            name: fileNameFromHref(a.getAttribute("href"), location.href),
-            link: a.href,
-          }))
-      : [];
+  const seen = new Set();
+  const match = (regex) => {
+    if (!regex) return [];
+    const result = [];
+    for (const a of links) {
+      const name = fileNameFromHref(a.getAttribute("href"), location.href);
+      if (!regex.test(name) || seen.has(a.href)) continue; // un mismo enlace puede repetirse
+      seen.add(a.href);
+      result.push({ name, link: a.href });
+    }
+    return result;
+  };
 
   const generalItems = match(generalRegex).map((item) => ({ ...item, isSelected: false }));
   const subsItems = match(subsRegex).map((item) => ({ ...item, isSelected: true }));
@@ -75,11 +78,15 @@ async function main() {
   itemsView.id = "vbd-root";
   itemsView.className = "items-view";
 
+  const status = document.createElement("div");
+  status.className = "vbd-status";
+  status.hidden = true;
+
   const anchor = document.querySelector("h1") || document.body.firstElementChild;
   anchor.insertAdjacentElement("afterend", itemsView);
   anchor.insertAdjacentElement("afterend", selectAllButton);
   anchor.insertAdjacentElement("afterend", title);
-  document.body.appendChild(downloadButton);
+  document.body.append(downloadButton, status);
 
   let includeSubs = subsItems.length > 0 && autoDownloadSubs;
 
@@ -135,22 +142,44 @@ async function main() {
   }
 
   // 5. Descarga
+  let statusTimer;
+  function showStatus(text, isError = false) {
+    status.textContent = text;
+    status.hidden = false;
+    status.classList.toggle("error", isError);
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => (status.hidden = true), isError ? 6000 : 2500);
+  }
+
   async function startDownloads() {
     const downloads = generalItems.filter((item) => item.isSelected);
     if (includeSubs) downloads.push(...subsItems);
     if (downloads.length === 0) return;
-    chrome.runtime.sendMessage({
-      action: "download",
-      downloads,
-      path: downloadFolder(location.pathname, groupSeasons),
-    });
+    downloadButton.disabled = true; // evita encolar el mismo lote dos veces
+    try {
+      const state = await chrome.runtime.sendMessage({
+        action: "download",
+        downloads,
+        path: downloadFolder(location.pathname, groupSeasons),
+      });
+      const waiting = state?.pending?.length;
+      showStatus(`✓ ${downloads.length} añadidos a la cola${waiting ? ` (${waiting} esperando)` : ""}`);
+    } catch (err) {
+      // La extensión se recargó o actualizó con la pestaña abierta.
+      console.warn("[VBD] No se pudo encolar:", err);
+      showStatus("No se pudo encolar: recarga la página (la extensión se actualizó).", true);
+    } finally {
+      downloadButton.disabled = false;
+    }
   }
 }
 
-// Refrescar la vista si cambian los ajustes desde el popup
+// Refrescar la vista si cambian los ajustes que afectan a esta página
+// (maxActive solo afecta a la cola del service worker y no requiere recargar).
 let reloadTimer;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "sync" || !document.getElementById("vbd-root")) return;
+  if (!["autoDownloadSubs", "groupSeasons", "categories"].some((key) => key in changes)) return;
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => location.reload(), 400);
 });

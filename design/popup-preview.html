@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Popup · Visuales Bulk Downloader (vista previa)</title>
+    <style>
+      :root {
+        --bg: #1c1a1f;
+        --surface: #262428;
+        --surface-2: #2e2b32;
+        --surface-3: #3a363f;
+        --border: #3e3c40;
+        --border-strong: #57535e;
+        --text: #ebebeb;
+        --muted: #a6a1ae;
+        --accent: #e899fb;
+        --accent-strong: #c66ce0;
+        --accent-soft: rgba(232, 153, 251, 0.14);
+        --ok: #2ea043;
+        --danger: #ff9a9a;
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: grid;
+        place-items: start center;
+        padding: 18px 16px 40px;
+        background: radial-gradient(1100px 560px at 50% -10%, #2b2432 0%, #151317 55%, #0f0e11 100%);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .stage-caption {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #8b8696;
+      }
+
+      .popup {
+        width: 380px;
+        max-height: 600px;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        overflow: hidden;
+      }
+
+      /* ---------- Header ---------- */
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 14px 10px;
+      }
+
+      .brand {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #f0b0ff, #b05de0);
+        color: #1b1024;
+        box-shadow: 0 4px 14px rgba(232, 153, 251, 0.25);
+      }
+
+      .brand svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .header h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+      }
+
+      .header p {
+        margin: 1px 0 0;
+        font-size: 11px;
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      /* ---------- Tabs ---------- */
+      .tabs {
+        display: flex;
+        gap: 4px;
+        margin: 0 14px 10px;
+        padding: 4px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+
+      .tab {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 10px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+      }
+
+      .tab:hover {
+        color: var(--text);
+      }
+
+      .tab[aria-selected="true"] {
+        background: var(--surface-3);
+        color: var(--text);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+
+      .tab:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .badge {
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        display: inline-grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 10.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tab[aria-selected="true"] .badge {
+        background: var(--accent);
+        color: #1b1024;
+      }
+
+      /* ---------- Panels ---------- */
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 0 14px 12px;
+        overflow-y: auto;
+      }
+
+      .panel[hidden] {
+        display: none;
+      }
+
+      .panel::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .panel::-webkit-scrollbar-thumb {
+        background: #45414a;
+        border-radius: 4px;
+        border: 2px solid var(--bg);
+      }
+
+      /* ---------- Queue toolbar ---------- */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .field-label strong {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .field-label span {
+        display: block;
+        margin-top: 1px;
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+      }
+
+      .stepper button {
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .stepper button:hover:not(:disabled) {
+        background: var(--surface-3);
+      }
+
+      .stepper button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      .stepper button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      .stepper output {
+        min-width: 22px;
+        text-align: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- Section headers ---------- */
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .section-head h2 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-size: 10.5px;
+        font-weight: 650;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .pill {
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--surface-3);
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .link-btn {
+        padding: 2px 6px;
+        border: 0;
+        border-radius: 5px;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .link-btn:hover {
+        color: var(--danger);
+        background: rgba(255, 120, 120, 0.1);
+      }
+
+      .link-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      /* ---------- Queue lists ---------- */
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 8px 8px 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+
+      .item.active {
+        position: relative;
+        overflow: hidden;
+        padding-bottom: 10px;
+      }
+
+      .file-badge {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--surface-3);
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+
+      .file-badge.video {
+        background: rgba(232, 153, 251, 0.13);
+        color: #e899fb;
+      }
+
+      .file-badge.sub {
+        background: rgba(125, 211, 252, 0.12);
+        color: #7dd3fc;
+      }
+
+      .item-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .item-name {
+        font-size: 12.5px;
+        font-weight: 550;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .item-path {
+        font-size: 10.5px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .status-line {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 1px;
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #7ee787;
+        box-shadow: 0 0 0 0 rgba(126, 231, 135, 0.5);
+        animation: pulse 1.6s infinite;
+      }
+
+      @keyframes pulse {
+        70% {
+          box-shadow: 0 0 0 6px rgba(126, 231, 135, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(126, 231, 135, 0);
+        }
+      }
+
+      .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.05);
+        overflow: hidden;
+      }
+
+      .progress::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 38%;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        animation: slide 1.4s linear infinite;
+      }
+
+      @keyframes slide {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(300%);
+        }
+      }
+
+      .icon-btn {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition: background 0.12s, color 0.12s;
+      }
+
+      .icon-btn svg {
+        width: 12px;
+        height: 12px;
+      }
+
+      .icon-btn:hover {
+        background: rgba(255, 120, 120, 0.13);
+        color: var(--danger);
+      }
+
+      .icon-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      /* ---------- Empty state ---------- */
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 26px 18px;
+        text-align: center;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.015);
+      }
+
+      .empty svg {
+        width: 24px;
+        height: 24px;
+        color: var(--muted);
+        opacity: 0.8;
+      }
+
+      .empty strong {
+        font-size: 12.5px;
+      }
+
+      .empty span {
+        max-width: 240px;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      /* ---------- Settings ---------- */
+      .group {
+        padding: 2px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .setting {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .setting:last-child {
+        border-bottom: 0;
+      }
+
+      .setting-text {
+        min-width: 0;
+      }
+
+      .setting-text strong {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .setting-text span {
+        display: block;
+        font-size: 10.5px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+
+      .switch {
+        appearance: none;
+        flex: none;
+        width: 40px;
+        height: 22px;
+        margin: 1px 0 0;
+        border-radius: 999px;
+        background: #55525c;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.18s;
+      }
+
+      .switch::before {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .switch:checked {
+        background: var(--ok);
+      }
+
+      .switch:checked::before {
+        transform: translateX(18px);
+      }
+
+      .switch:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 10.5px;
+        font-weight: 650;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .section-title + .group {
+        margin-top: -6px;
+      }
+
+      .category-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .category-row:last-child {
+        border-bottom: 0;
+      }
+
+      .category-row label {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+      }
+
+      .cat-name {
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      input.ext {
+        flex: none;
+        width: 136px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--bg);
+        color: var(--text);
+        font: 500 11px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        text-overflow: ellipsis;
+      }
+
+      input.ext:hover {
+        border-color: var(--border-strong);
+      }
+
+      input.ext:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft);
+        text-overflow: clip;
+      }
+
+      .footnote {
+        margin: 0;
+        font-size: 10.5px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .note {
+        margin: 0;
+        font-size: 10.5px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .dot,
+        .progress::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="stage-caption">Vista previa · popup 380 px</div>
+
+      <div class="popup" role="application" aria-label="Visuales Bulk Downloader">
+        <header class="header">
+          <div class="brand" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v11" />
+              <path d="M7 11l5 5 5-5" />
+              <path d="M5 20h14" />
+            </svg>
+          </div>
+          <div>
+            <h1>Visuales Bulk Downloader</h1>
+            <p>visuales.uclv.cu</p>
+          </div>
+        </header>
+
+        <div class="tabs" role="tablist" aria-label="Secciones del popup">
+          <button
+            type="button"
+            class="tab"
+            role="tab"
+            id="tab-queue"
+            data-tab="queue"
+            aria-controls="panel-queue"
+            aria-selected="true"
+          >
+            Cola <span class="badge" id="queue-badge">0</span>
+          </button>
+          <button
+            type="button"
+            class="tab"
+            role="tab"
+            id="tab-settings"
+            data-tab="settings"
+            aria-controls="panel-settings"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Ajustes
+          </button>
+        </div>
+
+        <section class="panel" id="panel-queue" role="tabpanel" aria-labelledby="tab-queue">
+          <div class="toolbar">
+            <div class="field-label">
+              <strong>Descargas simultáneas</strong>
+              <span>El resto espera en cola</span>
+            </div>
+            <div class="stepper" role="group" aria-label="Descargas simultáneas">
+              <button type="button" data-step="-1" aria-label="Reducir descargas simultáneas">−</button>
+              <output id="max-active" aria-live="polite">3</output>
+              <button type="button" data-step="1" aria-label="Aumentar descargas simultáneas">+</button>
+            </div>
+          </div>
+          <div id="queue-body"></div>
+        </section>
+
+        <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden></section>
+      </div>
+
+      <div class="stage-caption">Datos simulados · interactivo</div>
+    </div>
+
+    <script>
+      const DEFAULTS = {
+        autoDownloadSubs: false,
+        groupSeasons: true,
+        maxActive: 3,
+        categories: {
+          video: {
+            label: "Video",
+            extensions: "mp4,mkv,avi,mov,wmv,flv,webm,ogg,mpg,mpeg,m4v",
+            enabled: true,
+          },
+          subtitles: { label: "Subtítulos", extensions: "srt,txt", enabled: true },
+          archives: { label: "Archivos", extensions: "zip,rar,7z", enabled: false },
+          music: { label: "Música", extensions: "mp3,flac,wav,ogg", enabled: false },
+          photos: { label: "Fotos", extensions: "jpg,jpeg,png,gif,webp", enabled: false },
+          others: { label: "Otros", extensions: "pdf,doc,docx", enabled: false },
+        },
+      };
+
+      const VIDEO_EXTS = new Set(["mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "ogg", "mpg", "mpeg", "m4v"]);
+      const SUB_EXTS = new Set(["srt", "txt", "ass", "vtt"]);
+
+      const state = {
+        tab: "queue",
+        autoDownloadSubs: DEFAULTS.autoDownloadSubs,
+        groupSeasons: DEFAULTS.groupSeasons,
+        maxActive: DEFAULTS.maxActive,
+        categories: JSON.parse(JSON.stringify(DEFAULTS.categories)),
+        active: [
+          { id: 101, filename: "The Office US/The Office US S01 (360p re-blurip)/The Office US S01E01.mkv" },
+          {
+            id: 102,
+            filename:
+              "El Senor de Los Cielos/El Senor de Los Cielos x 4/18 El Senor De Los Cielos 18  [21-4-2016].mpg",
+          },
+          { id: 103, filename: "The Office US/The Office US S09 (360p re-blurip)/The Office US S09E03.mkv" },
+        ],
+        pending: [
+          { id: 201, filename: "The Office US/The Office US S01 (360p re-blurip)/The Office US S01E02.mkv" },
+          {
+            id: 202,
+            filename: "El Senor de Los Cielos/El Senor de Los Cielos x 4/20 El Senor De Los Cielos 20 [25-4-2016].mpg",
+          },
+          {
+            id: 203,
+            filename:
+              "El Senor de Los Cielos/El Senor de Los Cielos x 4/14 El Senor  De Los Cielos 14  [14-4-2016].mpg",
+          },
+          { id: 204, filename: "The Office US/The Office US S01 (360p re-blurip)/The Office US S01E02.srt" },
+          {
+            id: 205,
+            filename:
+              "El Senor de Los Cielos/El Senor de Los Cielos x 4/12 El Senor  De Los Cielos 12 [12-4-2016].mpg",
+          },
+          { id: 206, filename: "The Office US/The Office US S09 (360p re-blurip)/The Office US S09E04.mkv" },
+          { id: 207, filename: "The Office US/The Office US S09 (360p re-blurip)/The Office US S09E04.srt" },
+          {
+            id: 208,
+            filename: "Brooklyn Nine-Nine/Brooklyn Nine Nine x 2/Brooklyn Nine Nine S02E05.mkv",
+          },
+        ],
+      };
+
+      const esc = (value) =>
+        String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+      const X_ICON = /* html */ `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>`;
+
+      function splitName(filename) {
+        const parts = filename.split("/");
+        const base = parts.pop();
+        return { base, folder: parts.join("/") };
+      }
+
+      function extOf(name) {
+        const match = /\.([a-z0-9]+)$/i.exec(name);
+        return match ? match[1].toLowerCase() : "";
+      }
+
+      function badgeOf(base) {
+        const ext = extOf(base);
+        const label = ext ? ext.slice(0, 4) : "FILE";
+        if (SUB_EXTS.has(ext)) return `<span class="file-badge sub">${esc(label)}</span>`;
+        if (VIDEO_EXTS.has(ext)) return `<span class="file-badge video">${esc(label)}</span>`;
+        return `<span class="file-badge">${esc(label)}</span>`;
+      }
+
+      const $ = (selector) => document.querySelector(selector);
+      const queueBody = $("#queue-body");
+      const settingsPanel = $("#panel-settings");
+      const queueBadge = $("#queue-badge");
+      const maxActiveOutput = $("#max-active");
+
+      /* ---------- Queue rendering ---------- */
+      function pendingRow(item) {
+        const { base, folder } = splitName(item.filename);
+        return /* html */ `
+          <div class="item">
+            ${badgeOf(base)}
+            <div class="item-info">
+              <span class="item-name" title="${esc(base)}">${esc(base)}</span>
+              <span class="item-path" title="${esc(item.filename)}">${esc(folder)}</span>
+            </div>
+            <button type="button" class="icon-btn" data-remove="${item.id}" aria-label="Quitar ${esc(base)} de la cola" title="Quitar de la cola">
+              ${X_ICON}
+            </button>
+          </div>`;
+      }
+
+      function activeRow(item) {
+        const { base, folder } = splitName(item.filename);
+        return /* html */ `
+          <div class="item active">
+            ${badgeOf(base)}
+            <div class="item-info">
+              <span class="item-name" title="${esc(base)}">${esc(base)}</span>
+              <span class="item-path" title="${esc(item.filename)}">${esc(folder)}</span>
+              <span class="status-line"><span class="dot"></span>Descargando…</span>
+            </div>
+            <button type="button" class="icon-btn" data-cancel="${item.id}" aria-label="Cancelar ${esc(base)}" title="Cancelar descarga">
+              ${X_ICON}
+            </button>
+            <span class="progress" aria-hidden="true"></span>
+          </div>`;
+      }
+
+      function renderQueue() {
+        queueBadge.textContent = String(state.pending.length);
+        maxActiveOutput.textContent = String(state.maxActive);
+        const minus = $('[data-step="-1"]');
+        const plus = $('[data-step="1"]');
+        minus.disabled = state.maxActive <= 1;
+        plus.disabled = state.maxActive >= 10;
+
+        if (!state.active.length && !state.pending.length) {
+          queueBody.innerHTML = /* html */ `
+            <div class="empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 13l2.4-7.2A2 2 0 0 1 8.3 4.5h7.4a2 2 0 0 1 1.9 1.3L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+                <path d="M4 13h4l1.5 2.5h5L16 13h4" />
+              </svg>
+              <strong>No hay descargas en cola</strong>
+              <span>Abre una carpeta en visuales.uclv.cu, marca los archivos y pulsa el botón ⬇ de la página.</span>
+            </div>`;
+          return;
+        }
+
+        let html = "";
+        if (state.active.length) {
+          html += /* html */ `
+            <div class="section-head">
+              <h2>Descargando <span class="pill">${state.active.length}</span></h2>
+            </div>
+            <div class="list">${state.active.map(activeRow).join("")}</div>`;
+        }
+        if (state.pending.length) {
+          html += /* html */ `
+            <div class="section-head" style="margin-top: 4px">
+              <h2>En cola <span class="pill">${state.pending.length}</span></h2>
+              <button type="button" class="link-btn" id="clear-queue">Vaciar</button>
+            </div>
+            <div class="list">${state.pending.map(pendingRow).join("")}</div>`;
+        }
+        queueBody.innerHTML = html;
+      }
+
+      function pump() {
+        while (state.active.length < state.maxActive && state.pending.length) {
+          state.active.push(state.pending.shift());
+        }
+      }
+
+      /* ---------- Settings rendering ---------- */
+      function categoryRow(key, category) {
+        return /* html */ `
+          <div class="category-row">
+            <label>
+              <input
+                type="checkbox"
+                class="switch"
+                role="switch"
+                data-category="${key}"
+                ${category.enabled ? "checked" : ""}
+                aria-label="${esc(category.label)}"
+              />
+              <span class="cat-name">${esc(category.label)}</span>
+            </label>
+            <input
+              type="text"
+              class="ext"
+              data-ext="${key}"
+              value="${esc(category.extensions)}"
+              placeholder="Extensiones separadas por coma"
+              aria-label="Extensiones de ${esc(category.label)}"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>`;
+      }
+
+      function renderSettings() {
+        const categories = Object.entries(state.categories)
+          .map(([key, category]) => categoryRow(key, category))
+          .join("");
+        settingsPanel.innerHTML = /* html */ `
+          <h2 class="section-title">Comportamiento</h2>
+          <div class="group">
+            <div class="setting">
+              <div class="setting-text">
+                <strong>Incluir subtítulos (.srt)</strong>
+                <span>Preselecciona la casilla de subtítulos al abrir una carpeta.</span>
+              </div>
+              <input
+                type="checkbox"
+                class="switch"
+                role="switch"
+                data-setting="autoDownloadSubs"
+                ${state.autoDownloadSubs ? "checked" : ""}
+                aria-label="Incluir subtítulos"
+              />
+            </div>
+            <div class="setting">
+              <div class="setting-text">
+                <strong>Agrupar temporadas por serie</strong>
+                <span>Si la ruta incluye «serie» o «series», guarda como «Serie/Temporada». En películas y otros medios no cambia nada.</span>
+              </div>
+              <input
+                type="checkbox"
+                class="switch"
+                role="switch"
+                data-setting="groupSeasons"
+                ${state.groupSeasons ? "checked" : ""}
+                aria-label="Agrupar temporadas por serie"
+              />
+            </div>
+          </div>
+
+          <h2 class="section-title" style="margin-top: 4px">Categorías de archivos</h2>
+          <div class="group">${categories}</div>
+          <p class="footnote">Elige qué tipos aparecen en la lista y ajusta sus extensiones.</p>`;
+      }
+
+      /* ---------- Events ---------- */
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      function selectTab(name) {
+        state.tab = name;
+        for (const tab of tabs) {
+          const selected = tab.dataset.tab === name;
+          tab.setAttribute("aria-selected", String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+          document.getElementById(`panel-${tab.dataset.tab}`).hidden = !selected;
+        }
+      }
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => selectTab(tab.dataset.tab));
+        tab.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+          event.preventDefault();
+          const delta = event.key === "ArrowRight" ? 1 : -1;
+          const next = tabs[(index + delta + tabs.length) % tabs.length];
+          next.focus();
+          selectTab(next.dataset.tab);
+        });
+      });
+
+      $("#panel-queue").addEventListener("click", (event) => {
+        const step = event.target.closest("[data-step]");
+        if (step) {
+          state.maxActive = Math.min(10, Math.max(1, state.maxActive + Number(step.dataset.step)));
+          pump();
+          renderQueue();
+          return;
+        }
+        const remove = event.target.closest("[data-remove]");
+        if (remove) {
+          const id = Number(remove.dataset.remove);
+          state.pending = state.pending.filter((item) => item.id !== id);
+          renderQueue();
+          return;
+        }
+        const cancel = event.target.closest("[data-cancel]");
+        if (cancel) {
+          const id = Number(cancel.dataset.cancel);
+          state.active = state.active.filter((item) => item.id !== id);
+          pump();
+          renderQueue();
+          return;
+        }
+        if (event.target.closest("#clear-queue")) {
+          state.pending = [];
+          renderQueue();
+        }
+      });
+
+      settingsPanel.addEventListener("change", (event) => {
+        const el = event.target;
+        if (el.dataset.setting) state[el.dataset.setting] = el.checked;
+        if (el.dataset.category) state.categories[el.dataset.category].enabled = el.checked;
+      });
+
+      settingsPanel.addEventListener("input", (event) => {
+        const key = event.target.dataset.ext;
+        if (key) state.categories[key].extensions = event.target.value;
+      });
+
+      renderSettings();
+      renderQueue();
+    </script>
+  </body>
+</html>

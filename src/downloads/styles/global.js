@@ -131,4 +131,23 @@ a:hover {
   font-family: monospace;
   font-size: 12pt;
 }
+
+.vbd-status {
+  position: fixed;
+  bottom: 92px;
+  right: 30px;
+  max-width: 280px;
+  padding: 6px 10px;
+  background-color: #3e3c40;
+  border: 1px solid #5B5B5B;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #ebebeb;
+  z-index: 2147483647;
+}
+
+.vbd-status.error {
+  color: #ffb4b4;
+  border-color: #8a4b4b;
+}
 `;

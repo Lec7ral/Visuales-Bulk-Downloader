@@ -3,8 +3,10 @@
 globalThis.VBD_DEFAULTS = {
   autoDownloadSubs: false,
   groupSeasons: true,
+  maxActive: 3, // descargas simultáneas
+  suppressDownloadUi: true, // ocultar avisos del navegador mientras hay cola
   categories: {
-    video: { label: "Video", extensions: "mp4,mkv,avi,mov,wmv,flv,webm,ogg", enabled: true },
+    video: { label: "Video", extensions: "mp4,mkv,avi,mov,wmv,flv,webm,ogg,mpg,mpeg,m4v", enabled: true },
     subtitles: { label: "Subtítulos", extensions: "srt,txt", enabled: true },
     archives: { label: "Archivos", extensions: "zip,rar,7z", enabled: false },
     music: { label: "Música", extensions: "mp3,flac,wav,ogg", enabled: false },

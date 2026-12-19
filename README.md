@@ -17,6 +17,9 @@ Manifest V3 que funciona completamente en local.
 - ✅ Selección de capítulos con “Seleccionar todos” y una casilla para incluir
   todos los subtítulos.
 - ⬇️ Botón flotante de descarga que encola los archivos en el navegador.
+- 🚦 Cola con límite de descargas simultáneas ajustable y lista de activas y
+  pendientes para cancelar, quitar archivos o vaciarla desde el popup.
+- 🔕 Silencia los avisos de descargas del navegador mientras hay cola.
 - 🗂️ Agrupa temporadas dentro de la carpeta de la serie cuando la ruta lo indica.
 - ⚙️ Popup para activar categorías, editar extensiones y ajustar el
   comportamiento.
@@ -89,15 +92,20 @@ En el popup de la extensión:
 | Incluir subtítulos (.srt) | Preselecciona la casilla de subtítulos en la lista. |
 | Agrupar temporadas por serie | Agrupa las temporadas bajo la carpeta de la serie (solo rutas con `serie/series`). |
 | Categorías | Activa/desactiva qué tipos de archivo aparecen y edita sus extensiones (separadas por coma). |
+| Descargas simultáneas | Cuántos archivos se descargan a la vez (1–10); el resto espera en la cola. |
+| Cola de descargas | Muestra las descargas activas y pendientes; permite cancelar una activa, quitar una pendiente o vaciar la cola. |
+| Silenciar avisos de descargas | Oculta el menú de descargas del navegador mientras la cola tiene archivos y lo restaura al vaciarse, para que puedas ver videos sin que se llene la ventana. |
 
 Los ajustes se guardan con `chrome.storage.sync` y se refrescan en las pestañas
-abiertas.
+abiertas. La cola pendiente vive en `chrome.storage.session`, así que sobrevive
+a reinicios del service worker.
 
 ## Permisos
 
 | Permiso | Uso |
 | --- | --- |
-| `downloads` | Iniciar las descargas en lote. |
+| `downloads` | Iniciar y cancelar las descargas en lote. |
+| `downloads.ui` | Ocultar el menú de avisos de descargas mientras hay cola y restaurarlo al vaciarse. |
 | `storage` | Guardar la configuración de la extensión. |
 | `https://visuales.uclv.cu/*` | Inyectar la lista de archivos solo en ese sitio. |
 
